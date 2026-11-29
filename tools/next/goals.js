@@ -3,7 +3,9 @@
 // (DB.study) is left in the saved data. The sprint row gains one field, `out`: how it went.
 (function(){
   const T=DB.twy, q=T && T.id==='nov2026' && (T.goals||[]).find(g => g.k==='quest');
-  if(q && !q.done && q.out==null && today()>(q.due||'2026-11-28')){ q.out='Brett won, 116 of 120'; q.mt=Date.now(); try{ save(); }catch(e){} }
+  // v11.5 wrote Brett's score alone; his own came the next day (107: 39, 32 and 36 of 40)
+  const OUT='Brett won, 116 to 107 · U.S. History 39, Astronomy 32, Animals 36';
+  if(q && !q.done && (q.out==null || q.out==='Brett won, 116 of 120') && today()>(q.due||'2026-11-28')){ q.out=OUT; q.mt=Date.now(); try{ save(); }catch(e){} }
 })();
 function renderSprint(el){
   const T=DB.twy, S=sprintDays();

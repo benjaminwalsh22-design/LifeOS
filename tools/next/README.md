@@ -85,6 +85,6 @@ Nothing he logged was removed. `DB.study` (nights, card grades, practice tests) 
 in the saved data and still merges between devices; nothing reads it now, and
 `settings.notifPrefs.studyOn` is left as he had it. One field was added: the sprint
 row for the Quest gains `out`, how it went, set once after the test day if the row
-was not marked done. A sprint row with `out` shows as over, with that line, and
+was not marked done (v11.5.1 completed the line with his own score). A sprint row with `out` shows as over, with that line, and
 stops asking. `push_facts` in the database still reports `studied`; nothing uses it.
 The hub as it last shipped is in `rollback/index-v11.4.html` and under the tag v11.4.

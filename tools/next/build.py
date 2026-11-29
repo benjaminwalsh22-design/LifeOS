@@ -16,7 +16,7 @@ HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent.parent
 LIVE = '--live' in sys.argv
 src = (ROOT / 'rollback' / 'index-v10.5.html').read_text()
-VERSION = 'v11.5' if LIVE else 'v11.5 preview'
+VERSION = 'v11.5.1' if LIVE else 'v11.5.1 preview'
 
 def piece(name):
     return (HERE / name).read_text().rstrip('\n') + '\n'

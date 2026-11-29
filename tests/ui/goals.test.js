@@ -250,12 +250,12 @@ const his = () => ({
   const q = () => g('DB').twy.goals.find((x) => x.k === 'quest');
   ok(!errors.length, 'the app starts without the study hub (' + errors.join(' | ') + ')');
   ok(g("typeof QFK === 'undefined' && typeof renderStudy === 'undefined' && typeof STUDYV === 'undefined'") && !$('view-study'), 'the curriculum, cards, question pools and the study screen are no longer in the app');
-  eq([q().out, q().done, q().sub, q().due, q().mt > 1e12], ['Brett won, 116 of 120', null, 'test Saturday, Nov 28', '2026-11-28', true], 'the sprint row gains how it went, and nothing else about it changes');
+  eq([q().out, q().done, q().sub, q().due, q().mt > 1e12], ['Brett won, 116 to 107 · U.S. History 39, Astronomy 32, Animals 36', null, 'test Saturday, Nov 28', '2026-11-28', true], 'the sprint row gains how it went, and nothing else about it changes');
   eq(g('DB').twy.goals.filter((x) => x.k !== 'quest').map((x) => [x.k, x.mt, x.out]), [['gym', 0, undefined], ['belay', 3, undefined]], 'the other sprint rows are untouched');
   eq([saved().study, g('DB').study], [study, study], 'what he logged while studying is kept exactly as it was');
   eq(saved().settings.notifPrefs, { studyOn: false, journalOn: true }, 'his reminder settings are as he left them');
   w.showView('goals');
-  ok(/Beat Brett at Quest for Knowledge/.test(txt($('twyBody'))) && /Brett won, 116 of 120/.test(txt($('twyBody'))) && /over/.test(txt($('twyBody'))) && !/past/.test(txt($('twyBody'))), 'Goals shows the row as over, with the result');
+  ok(/Beat Brett at Quest for Knowledge/.test(txt($('twyBody'))) && /Brett won, 116 to 107 . U\.S\. History 39, Astronomy 32, Animals 36/.test(txt($('twyBody'))) && /over/.test(txt($('twyBody'))) && !/past/.test(txt($('twyBody'))), 'Goals shows the row as over, with the result');
   ok(!$('twyBody').querySelector('.season-study') && !/days to the test|Studied tonight/.test(txt($('twyBody'))), 'the countdown row is gone');
   ok(/1 of 3 done/.test(txt($('twyBody'))), 'it is not counted as done: ' + (txt($('twyBody')).match(/\d of \d done/) || [''])[0]);
   w.showView('today');
@@ -265,6 +265,11 @@ const his = () => ({
   eq(Object.keys(g('DB').study.log).sort(), ['2026-11-20', '2026-11-27', '2026-11-28'], 'a study record on another device still merges, so nothing is lost in sync');
   const again = boot('2026-11-30', saved());
   eq([again.g('DB').twy.goals.find((x) => x.k === 'quest').mt === q().mt, again.errors.length], [true, 0], 'opening the app again changes nothing more');
+  const first = JSON.parse(JSON.stringify(seed)); first.twy.goals[2].out = 'Brett won, 116 of 120'; first.twy.goals[2].mt = 7;
+  const up = boot('2026-11-30', first).g('DB').twy.goals[2];
+  eq([up.out, up.mt > 1e12], ['Brett won, 116 to 107 · U.S. History 39, Astronomy 32, Animals 36', true], 'the line v11.5 wrote, with Brett’s score alone, gains his own');
+  const own = JSON.parse(JSON.stringify(seed)); own.twy.goals[2].out = 'Close one'; own.twy.goals[2].mt = 7;
+  eq(boot('2026-11-30', own).g('DB').twy.goals[2], own.twy.goals[2], 'any other line is left alone');
   const won = JSON.parse(JSON.stringify(seed)); won.twy.goals[2].done = '2026-11-28';
   eq(boot('2026-11-29', won).g('DB').twy.goals[2].out, undefined, 'a row already marked done is left as it is');
 }
