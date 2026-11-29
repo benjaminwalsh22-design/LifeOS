@@ -52,9 +52,10 @@ for (let i = 0; i < 30; i++) { const d = new Date(Date.UTC(2026, 10, 15 - i)).to
   // containers whose content now lives elsewhere. insightsExtra: its blocks render behind the doors; greetSub: a line under the
   // greeting that was always empty; jOnThisDay: Journal has a one-line door to On this day instead of repeating Today's block
   // healthBody, assistantFeed: the two screens nothing linked to, retired with Benjamin's say-so (their content lives in Noticed, This week's people and Body)
-  const moved = ['insightsExtra', 'greetSub', 'jOnThisDay', 'healthBody', 'assistantFeed', 'view-health', 'view-assistant'];
+  // view-study, studyBody: the Quest for Knowledge study hub, retired at his request once the test (28 Nov 2026) was over
+  const moved = ['insightsExtra', 'greetSub', 'jOnThisDay', 'healthBody', 'assistantFeed', 'view-health', 'view-assistant', 'view-study', 'studyBody'];
   const really = gone.filter(id => moved.indexOf(id) < 0);
-  ok(!really.length, 'every element id of the old build still exists (' + (really.join(', ') || 'none missing') + '; re-homed: ' + gone.filter(id => moved.indexOf(id) >= 0).join(', ') + ')');
+  ok(!really.length, 'every element id of the old build still exists (' + (really.join(', ') || 'none missing') + '; re-homed or retired: ' + gone.filter(id => moved.indexOf(id) >= 0).join(', ') + ')');
   const targets = new Set([...html.matchAll(/showView\(\\?'([a-z-]+)\\?'/g)].map(m => m[1]));
   const dead = [...targets].filter(v => !$('view-' + v));
   ok(!dead.length, 'every showView target is a real screen (' + [...targets].length + ' targets' + (dead.length ? '; missing: ' + dead.join(', ') : '') + ')');
@@ -110,10 +111,13 @@ for (let i = 0; i < 30; i++) { const d = new Date(Date.UTC(2026, 10, 15 - i)).to
   ok(active() === 'goals' && stackOf('goals') === 'goals', 'naming the tab root returns to it');
 
   // ---- cold opens land in the tab the screen belongs to
-  w.tabTap('today'); settle(); w.showView('study', 'cold'); settle();
-  ok(active() === 'study' && tab() === 'goals' && stackOf('goals') === 'goals>study', 'a notification for Study opens it inside Goals');
+  w.tabTap('today'); settle(); w.showView('memories', 'cold'); settle();
+  ok(active() === 'memories' && tab() === 'journal' && stackOf('journal') === 'journal>memories', 'a notification for 52 Memories opens it inside Journal');
   w.navBack(); settle();
-  ok(active() === 'goals', 'and Back from there is Goals');
+  ok(active() === 'journal', 'and Back from there is Journal');
+  // the study hub was retired in v11.5: an old study reminder still on the lock screen must land somewhere sensible
+  w.tabTap('today'); settle(); w.location.hash = '#go=study'; const routed = w.routeHash(); settle();
+  ok(routed === false && active() === 'today' && !errors.length, 'a stale link to the retired study hub is ignored and the app stays on Today (' + errors.join(' | ') + ')');
 
   // ---- large titles on every tab root
   for (const r of ['today', 'friends', 'journal', 'goals', 'insights']) { w.tabTap(r); settle();

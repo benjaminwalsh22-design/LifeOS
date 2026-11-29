@@ -237,6 +237,38 @@ const his = () => ({
   }, 120);
 }
 
+// ---------------------------------------------------------------- Quest for Knowledge retired (Sunday 29 November 2026)
+{
+  const study = { log: { '2026-11-20': 1795200000000, '2026-11-27': 1795800000000 }, cards: { c7: { box: 4, due: '2026-12-02', t: 1795800000000 } }, tests: [{ id: 't1', date: '2026-11-27', sub: 'all', n: 60, right: 41 }] };
+  const seed = { settings: { goals2: 2, theme: 'light', notifPrefs: { studyOn: false, journalOn: true } }, tomb: {}, friends: [], events: [], checkins: {}, stats: {}, journal: [], goals: [], study,
+    twy: { id: 'nov2026', kind: 'month', name: 'November', rev: 1, start: '2026-11-01', end: '2026-11-30', mt: 1, goals: [
+      { k: 'gym', type: 'count', target: 8, label: 'Gym, 8 sessions', sub: '', log: ['2026-11-15'], mt: 0 },
+      { k: 'belay', type: 'done', label: 'Belay certified at Boulderdash', sub: '', done: '2026-11-15', mt: 3 },
+      { k: 'quest', type: 'done', label: 'Beat Brett at Quest for Knowledge', sub: 'test Saturday, Nov 28', due: '2026-11-28', done: null, mt: 0 }] } };
+  const { w, errors, g, $, saved } = boot('2026-11-29', seed);
+  const txt = (el) => el.textContent.replace(/\s+/g, ' ');
+  const q = () => g('DB').twy.goals.find((x) => x.k === 'quest');
+  ok(!errors.length, 'the app starts without the study hub (' + errors.join(' | ') + ')');
+  ok(g("typeof QFK === 'undefined' && typeof renderStudy === 'undefined' && typeof STUDYV === 'undefined'") && !$('view-study'), 'the curriculum, cards, question pools and the study screen are no longer in the app');
+  eq([q().out, q().done, q().sub, q().due, q().mt > 1e12], ['Brett won, 116 of 120', null, 'test Saturday, Nov 28', '2026-11-28', true], 'the sprint row gains how it went, and nothing else about it changes');
+  eq(g('DB').twy.goals.filter((x) => x.k !== 'quest').map((x) => [x.k, x.mt, x.out]), [['gym', 0, undefined], ['belay', 3, undefined]], 'the other sprint rows are untouched');
+  eq([saved().study, g('DB').study], [study, study], 'what he logged while studying is kept exactly as it was');
+  eq(saved().settings.notifPrefs, { studyOn: false, journalOn: true }, 'his reminder settings are as he left them');
+  w.showView('goals');
+  ok(/Beat Brett at Quest for Knowledge/.test(txt($('twyBody'))) && /Brett won, 116 of 120/.test(txt($('twyBody'))) && /over/.test(txt($('twyBody'))) && !/past/.test(txt($('twyBody'))), 'Goals shows the row as over, with the result');
+  ok(!$('twyBody').querySelector('.season-study') && !/days to the test|Studied tonight/.test(txt($('twyBody'))), 'the countdown row is gone');
+  ok(/1 of 3 done/.test(txt($('twyBody'))), 'it is not counted as done: ' + (txt($('twyBody')).match(/\d of \d done/) || [''])[0]);
+  w.showView('today');
+  const season = w.document.querySelector('.season');
+  ok(season && /Over/.test(txt(season)) && !/the test was|tap it done|let it go|Quest for Knowledge[^O]*Past/i.test(txt(season)), 'Today stops asking about the test');
+  w.mergeRemote({ study: { log: { '2026-11-28': 5 }, cards: {}, tests: [] } });
+  eq(Object.keys(g('DB').study.log).sort(), ['2026-11-20', '2026-11-27', '2026-11-28'], 'a study record on another device still merges, so nothing is lost in sync');
+  const again = boot('2026-11-30', saved());
+  eq([again.g('DB').twy.goals.find((x) => x.k === 'quest').mt === q().mt, again.errors.length], [true, 0], 'opening the app again changes nothing more');
+  const won = JSON.parse(JSON.stringify(seed)); won.twy.goals[2].done = '2026-11-28';
+  eq(boot('2026-11-29', won).g('DB').twy.goals[2].out, undefined, 'a row already marked done is left as it is');
+}
+
 // ---------------------------------------------------------------- weeks so far, spare weeks, behind
 {
   const seed = { settings: { goals2: 1 }, stats: {}, journal: [], friends: [], events: [], checkins: {}, tomb: {},

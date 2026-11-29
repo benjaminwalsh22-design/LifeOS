@@ -78,7 +78,7 @@ function renderStyleGuide(){
      '<div><div class="bar"><i style="width:62%"></i></div></div><div><div class="bar"><i class="good" style="width:100%"></i></div></div>'+
      '<div class="sec-body"><div class="count-row hit"><span class="count-mark">'+IC_CHECK+'</span><div class="row-main"><div class="row-title">Date night</div><div class="row-sub">Friday or Saturday</div></div><span class="count-n">1/1</span></div>'+
        '<div class="count-row"><span class="count-mark">3</span><div class="row-main"><div class="row-title">Gym, 8 sessions</div><div class="row-sub">On pace · last Nov 12</div></div><span class="count-n">3/8</span></div></div>'+
-     '<div class="row"><div class="row-main"><div class="row-title">Study reminder, 8 PM</div></div><button class="switch" role="switch" aria-checked="true" onclick="this.setAttribute(\'aria-checked\', this.getAttribute(\'aria-checked\')===\'true\'?\'false\':\'true\')"></button></div>'+
+     '<div class="row"><div class="row-main"><div class="row-title">Journal reminder, 9 PM</div></div><button class="switch" role="switch" aria-checked="true" onclick="this.setAttribute(\'aria-checked\', this.getAttribute(\'aria-checked\')===\'true\'?\'false\':\'true\')"></button></div>'+
      '<div class="field"><label>Happiness this evening</label><input type="range" class="slider" min="0" max="10" value="7"></div>'+
      '<div class="field"><label>Text field</label><input placeholder="Gym, dinner with Mom…"></div></div>');
   h+=sec('Banner','<div class="banner" style="margin-left:0;margin-right:0"><span>Signed out of the cloud. New entries are waiting on this phone. <b>Sign in again</b></span></div>');

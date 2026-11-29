@@ -60,7 +60,6 @@ async function shot(browser, { name, theme, view, w = 393, h = 852, prep, steps,
   jobs.push({ name: 'push-person', theme: 'light', steps: "openPerson(peopleThisWeek()[0].f.id)" });
   jobs.push({ name: 'push-schedule', theme: 'light', view: 'schedule' });
   jobs.push({ name: 'push-ask', theme: 'light', view: ['goals', 'ask'] });
-  jobs.push({ name: 'push-study', theme: 'light', view: ['goals', 'study'] });
   jobs.push({ name: 'push-midway', theme: 'light', view: 'insights', steps: "showView('body')", wait: 110 });
   jobs.push({ name: 'scrolled-insights', theme: 'light', view: 'insights', steps: "document.getElementById('view-insights').scrollTop = 220" });
   for (const wd of [375, 430]) jobs.push({ name: `insights-${wd}`, theme: 'light', view: 'insights', w: wd });
@@ -79,10 +78,6 @@ async function shot(browser, { name, theme, view, w = 393, h = 852, prep, steps,
   jobs.push({ name: 'p3-person-dark', theme: 'dark', view: 'friends', steps: "openPerson(peopleThisWeek()[0].f.id)" });
   jobs.push({ name: 'p3-goals', theme: 'light', view: 'goals', h: 1500 });
   jobs.push({ name: 'p3-goals-dark', theme: 'dark', view: 'goals' });
-  for (const seg of ['plan', 'guide', 'cards', 'test', 'visual', 'listen']) jobs.push({ name: `p3-study-${seg}`, theme: 'light', view: ['goals', 'study'], steps: `STUDYV.seg='${seg}'; renderStudy()`, h: 1300 });
-  jobs.push({ name: 'p3-study-quiz', theme: 'light', view: ['goals', 'study'], steps: "STUDYV.seg='test'; studyTestStart('all',20); const T=STUDYV.test; const k=T.qs.findIndex(x=>x.kind==='mc'); T.at=k<0?0:k; renderStudy(); studyPick((T.qs[T.at].q[3]+1)%4)" });
-  jobs.push({ name: 'p3-study-fill', theme: 'dark', view: ['goals', 'study'], steps: "STUDYV.seg='test'; studyTestStart('all',20); const T=STUDYV.test; const k=T.qs.findIndex(x=>x.kind==='fill'); T.at=k<0?0:k; renderStudy(); document.getElementById('studyAns').value='zzz'; studyCheck()" });
-  jobs.push({ name: 'p3-study-card', theme: 'dark', view: ['goals', 'study'], steps: "STUDYV.seg='cards'; renderStudy(); STUDYV.flipped=true; renderStudy()" });
   const ASKMD = "## The record\n\nYou have been here before. In March 2019 you wrote about the same pull toward a fight when work ran long.\n\n> I picked a fight tonight because I was tired, not because she was wrong. (2019-03-14)\n\nThe pattern in the record is plain: the fights follow short nights.\n\n## Future Ben\n\nSleep first. Say the true thing tomorrow, in one sentence.\n\n## Sources\n\n- 2019-03-14 — the fight after the closing\n- 2021-10-02 — the apology";
   const ASKFILL = "document.getElementById('askQuote').innerHTML='<q>The good days are the ones where I stop keeping score.</q><div class=\\'aq-meta\\'><span>2022-06-11 · <a>open the entry</a></span><span role=\\'button\\'>another line</span></div>'; document.getElementById('askThread').innerHTML='<div class=\\'turn\\'><div class=\\'turn-q\\'>I am about to pick a fight with Annalise about the schedule. Am I doing the thing again?</div><div class=\\'turn-meta\\'>2026-11-02 · both voices · deep</div><div class=\\'turn-log\\'><div>searched the record for fights after long work days</div><div>read 14 entries</div></div><div class=\\'turn-a\\'>'+askMd(ASKMD_)+'</div></div>'";
   jobs.push({ name: 'p3-ask', theme: 'light', view: 'ask', h: 1100 });

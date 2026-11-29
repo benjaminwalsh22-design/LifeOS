@@ -39,7 +39,6 @@ function focusRowsHTML(){
 
 // ---- the season slot: present only while something seasonal is live ----
 function seasonHTML(){
-  const study = (typeof QFK !== 'undefined' && today() <= QFK.exam);
   let head = '', body = '';
   if(isSprint()){
     const T = DB.twy, S = sprintDays();
@@ -54,7 +53,7 @@ function seasonHTML(){
             '<div class="bar"><i class="'+(hit?'good':behind?'watch':'')+'" style="width:'+Math.min(100, Math.round(n/g.target*100))+'%"></i></div></div>';
         }
         const dd = g.due ? daysBetween(today(), g.due) : null;
-        return '<div class="sg'+(hit?' done':'')+'"><span class="sg-name">'+esc(g.label)+'</span><span class="sg-val '+(hit?'good':'')+'">'+(hit ? 'Done' : dd!=null ? (dd>0 ? dd+' days' : dd===0 ? 'Today' : 'Past') : 'Open')+'</span></div>';
+        return '<div class="sg'+(hit?' done':'')+'"><span class="sg-name">'+esc(g.label)+'</span><span class="sg-val '+(hit?'good':'')+'">'+(hit ? 'Done' : g.out ? 'Over' : dd!=null ? (dd>0 ? dd+' days' : dd===0 ? 'Today' : 'Past') : 'Open')+'</span></div>';
       }).join('')+'</div>';
       const nd = sprintNudges();
       if(nd){
@@ -73,13 +72,6 @@ function seasonHTML(){
         '<div class="season-due">'+(nd.items.length ? nd.items.map(i => '<div class="due"><span class="dot '+(i.p===0?'watch':'info')+'"></span><span>'+esc(i.txt)+'</span></div>').join('')
           : '<div class="due"><span class="dot"></span><span>Everything due today is done.</span></div>')+'</div>';
     }
-  }
-  if(study){
-    const left = daysBetween(today(), QFK.exam), done = !!(DB.study && DB.study.log && DB.study.log[today()]);
-    body += '<div class="season-study" onclick="event.stopPropagation();showView(\'study\')"><span class="hero-num">'+left+'</span>'+
-      '<div class="row-main"><div class="row-title">'+(left===1?'day':'days')+' to Quest for Knowledge</div>'+
-      '<div class="row-sub">'+(done ? 'Studied tonight' : 'Tonight: '+esc(subName(studyTonight())))+' · '+studyLast7()+' of the last 7 nights</div></div><span class="row-chev">'+CHEV+'</span></div>';
-    if(!head) head = '<div class="season-top"><span class="eyebrow">In season</span></div>';
   }
   if(!head && !body) return '';
   return '<section class="season" onclick="showView(\'goals\')">'+head+body+'</section>';

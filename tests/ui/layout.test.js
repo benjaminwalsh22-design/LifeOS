@@ -7,7 +7,7 @@ const FILE = path.resolve(process.env.LIFEOS_FILE || path.join(__dirname, '..', 
 const payload = process.env.LIFEOS_PAYLOAD ? JSON.parse(fs.readFileSync(process.env.LIFEOS_PAYLOAD, 'utf8')) : null;
 const life = process.env.LIFEOS_LIFE ? JSON.parse(fs.readFileSync(process.env.LIFEOS_LIFE, 'utf8')) : null;
 let fail = 0; const ok = (c, m) => { if (!c) { console.log('FAIL ' + m); fail++; } };
-const SCREENS = [['today'], ['friends'], ['journal'], ['goals'], ['insights'], ['schedule'], ['ask'], ['goals', 'study'], ['insights', 'mind'], ['insights', 'body'], ['insights', 'money'],
+const SCREENS = [['today'], ['friends'], ['journal'], ['goals'], ['insights'], ['schedule'], ['ask'], ['insights', 'mind'], ['insights', 'body'], ['insights', 'money'],
   ['insights', 'firm'], ['insights', 'places'], ['insights', 'review'], ['journal', 'memories'], ['settings'], ['settings', 'set-profile'], ['settings', 'set-account'], ['settings', 'set-notif'],
   ['settings', 'set-lock'], ['settings', 'set-ai'], ['settings', 'set-health'], ['settings', 'set-data'], ['settings', 'set-about'], ['settings', 'set-about', 'styleguide'], ['PERSON'], ['ENTRY']];
 (async () => {

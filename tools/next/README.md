@@ -19,7 +19,7 @@ keys, sync, AI prompts, scoring, imports and exports are unchanged.
   - `smoke.test.js` walks the main flows by real taps, so a covered or dead control fails.
   - `layout.test.js` renders every screen at 375, 390, 393 and 430 points, at normal and
     large text, light and dark, and fails if anything runs off the side.
-  - `sprint.test.js`, `study.test.js` cover the November sprint and the study hub.
+  - `sprint.test.js` covers the November sprint.
   - `contrast.py` checks every text and signal colour against the surfaces it sits on.
   - `shots.js` renders the screens to images.
 
@@ -34,7 +34,7 @@ keys, sync, AI prompts, scoring, imports and exports are unchanged.
 | `journal.js` | Journal and the entry page |
 | `hub.js`, `doors.js` | Insights and the rooms behind it (Mind, Body, Money, The Firm) |
 | `people.js` | People and a person |
-| `goals.js`, `study.js` | Goals and the study hub |
+| `goals.js` | Goals and the month's sprint |
 | `ask.js` | The on-phone Ask your journal, folded into Ask Ben |
 | `memories.js` | 52 Memories and Reading Mode |
 | `misc.js` | Reviews, Places, Schedule |
@@ -73,3 +73,18 @@ Two fields are new inside `act`, both his own record and synced with the goal:
 `act.struck` (days whose sentence he struck). `act.off` still turns a whole day
 off, whatever counted it. Erasing the phone clears the cache too.
 
+## Quest for Knowledge, retired (v11.5, 29 Nov 2026)
+
+The test was on 28 November 2026. At Benjamin's request the study hub was taken out:
+the curriculum, cards, question pools, drills, the study screen, the countdown rows
+on Today and Goals, and the study reminder (its switch in the app and its branch in
+`push-tick`). `build.py` cuts the whole section from the base file, which made the
+app about 110 KB smaller.
+
+Nothing he logged was removed. `DB.study` (nights, card grades, practice tests) stays
+in the saved data and still merges between devices; nothing reads it now, and
+`settings.notifPrefs.studyOn` is left as he had it. One field was added: the sprint
+row for the Quest gains `out`, how it went, set once after the test day if the row
+was not marked done. A sprint row with `out` shows as over, with that line, and
+stops asking. `push_facts` in the database still reports `studied`; nothing uses it.
+The hub as it last shipped is in `rollback/index-v11.4.html` and under the tag v11.4.

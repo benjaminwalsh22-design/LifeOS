@@ -16,7 +16,7 @@ HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent.parent
 LIVE = '--live' in sys.argv
 src = (ROOT / 'rollback' / 'index-v10.5.html').read_text()
-VERSION = 'v11.4' if LIVE else 'v11.4 preview'
+VERSION = 'v11.5' if LIVE else 'v11.5 preview'
 
 def piece(name):
     return (HERE / name).read_text().rstrip('\n') + '\n'
@@ -208,7 +208,7 @@ swap_range('function renderToday(){', 'function editTile(key){', piece('today.js
 swap_range('function memThisMonthHTML(){', "// when Claude hasn't weighed in yet", piece('otd.js'))
 swap_range('function otdCard(j, yr, why){', '// ---- the look-back', piece('otd2.js'))
 swap_range('function renderMacros(){', 'function twyWeekOf(dstr){', piece('macros.js'))
-# ---------------------------------------------------------------- Goals and the study hub
+# ---------------------------------------------------------------- Goals
 swap('      <div class="section-head" style="margin-top:22px"><h2>Life goals</h2><button class="action" id="goalAdd">+ Add</button></div>\n      <div id="goalList"></div>\n',
      '      <section class="sec"><div class="sec-h"><h2>Life goals</h2><button class="link" id="goalAdd">Add</button></div><div id="goalList"></div></section>\n')
 swap_range('function renderSprint(el){', 'function renderGoals(){ renderTWY();', '')
@@ -216,17 +216,22 @@ swap_range('function renderGoals(){ renderTWY();', 'function deleteGoal(id){', p
 # Goals v2: the goals that count themselves come first, the month's sprint sits beneath them
 swap('      <header class="lt"><h1 class="lt-title">Goals</h1></header>\n      <div id="twyBody"></div>\n      <section class="sec"><div class="sec-h"><h2>Life goals</h2><button class="link" id="goalAdd">Add</button></div><div id="goalList"></div></section>\n',
      '      <header class="lt lt-row"><div><div class="lt-eyebrow" id="goalsEyebrow"></div><h1 class="lt-title">Goals</h1></div><button class="link" id="goalAdd">New goal</button></header>\n      <div id="goalList"></div>\n      <div id="twyBody"></div>\n')
-swap_range('// ---- plan ----', 'function studyGrade(ok){', '')
-swap_range('function studyTestHTML(){', 'function studyPick(i){', '')
-swap_range('function studyTestResultHTML(){', '// ---- visual drills ----', '')
-swap_range('function studyVisualHTML(){', 'function studyVisPick(i){', '')
-swap_range('function lifeSVG(item){', 'function studyVisMake(kind){', '')
-swap_range('// ---- listening ----', '// ---------- push notifications ----------', '')
-swap_range('function studyHeadHTML(){', 'function studyGrade(ok){', piece('study.js'))
-swap("""    svg:'<div id="studyPhoto" style="width:100%;max-width:300px;aspect-ratio:1;margin:0 auto;border-radius:12px;background:var(--surface-2);display:flex;align-items:center;justify-content:center;color:var(--muted);font-size:13px;overflow:hidden">loading…</div>',""",
-     """    svg:'<div id="studyPhoto" class="study-photo"><span class="spinner"></span></div>',""")
-swap("""    box.innerHTML = '<img src="' + esc(url) + '" alt="" style="width:100%;height:100%;object-fit:cover">';""", """    box.innerHTML = '<img src="' + esc(url) + '" alt="">';""")
-swap("""box.textContent = 'No photo available offline — tap Next'; }""", """box.textContent = 'No photo available offline. Tap Next.'; }""")
+# Quest for Knowledge ended on 28 Nov 2026 (v11.5): the study hub, its curriculum, cards, question
+# pools and drills are left out of the build. What he logged there (DB.study) stays in the saved
+# data and still merges between devices; nothing reads it now.
+swap_range("// ---------- Quest for Knowledge: the study hub's data ----------", '// ---------- push notifications ----------', '')
+swap('    <!-- ============ STUDY (Quest for Knowledge, under Goals) ============ -->\n    <section class="view" id="view-study"><div id="studyBody"></div></section>\n', '')
+swap(' renderGoals(); renderStudy(); renderPerson();', ' renderGoals(); renderPerson();')
+swap("""    if(dd<0) return {p:1, txt:g.label+' — the test was '+fmtDate(g.due).slice(5)+'; tap it done, or let it go'};
+    if(dd===0) return {p:0, view:'study', txt:'Test day — '+g.label.replace(/^Beat /,'beat ')};
+    if(DB.study && DB.study.log && DB.study.log[d]) return null;      // studied tonight: nothing to nag about
+    return {p:dd<=7?0:2, view:'study', txt:dd+' day'+(dd===1?'':'s')+' to the test — tonight is '+subName(studyTonight())+(dd<=7?'; nothing matters more this week':'')};""",
+     """    if(g.out) return null;                                             // it is over and how it went is recorded
+    if(dd<0) return {p:1, txt:g.label+': the day was '+fmtDate(g.due).slice(5)+'. Tap it done, or let it go'};
+    if(dd===0) return {p:0, txt:'Today: '+g.label};
+    return {p:dd<=7?0:2, txt:dd+' day'+(dd===1?'':'s')+' to go: '+g.label};""")
+# the study reminder's switch is gone; whatever he had set stays as it was
+swap("    studyOn:$('npStudy')?$('npStudy').classList.contains('on'):true };", "    studyOn:notifPrefs().studyOn };")
 
 # ---------------------------------------------------------------- Ask Ben, with the older ask folded in; the two unreachable screens retired
 swap_range('    <section class="view" id="view-ask">', '    <!-- ============ PLACES ============ -->',

@@ -21,7 +21,7 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); i
                     { id: 'j2', date: '2025-11-10', ts: 1, status: 'done', transcription: 'Closing week. Tired but it went well.', summary: 'A closing.', mood: 'tired', themes: ['work'], hap: 6, anx: 5, mt: 1 });
     DB.goals.push({ id: 'g1', name: 'Read 20 books', kind: 'number', current: 12, target: 20, unit: 'books', why: 'To think better', createdTs: 1, updates: [], lastProgressTs: Date.now() });
     DB.twy = { id: 'nov2026', kind: 'month', name: 'November', start: '2026-11-01', end: '2026-11-30', mt: 1, goals: [
-      { k: 'gym', type: 'count', target: 8, label: 'Gym, 8 sessions', log: [], mt: 0 }, { k: 'quest', type: 'done', label: 'Beat Brett at Quest for Knowledge', due: '2026-11-28', done: null, mt: 0 }] };
+      { k: 'gym', type: 'count', target: 8, label: 'Gym, 8 sessions', log: [], mt: 0 }, { k: 'quest', type: 'done', label: 'Beat Brett at Quest for Knowledge', due: '2026-11-28', done: null, out: 'Brett won, 116 of 120', mt: 0 }] };
     for (let i = 0; i < 20; i++) { const d = new Date(Date.UTC(2026, 10, 10 - i)).toISOString().slice(0, 10); DB.stats[d] = { sleep: 6.5 + (i % 4) * 0.3, hrv: 48 + (i % 6), steps: 7000 + i * 110 }; }
     save(); renderAll();
   });
@@ -51,26 +51,15 @@ let fail = 0; const ok = (c, m) => { console.log((c ? 'ok   ' : 'FAIL ') + m); i
   ok(await page.evaluate(() => { const j = DB.journal.find(x => x.id === 'j1'); return j.hap === 9 && j.anx === 2 && j.hapMine === 1; }) && /9\/10/.test(await text('#entryBody')), 'rescoring the day saves and the page shows it');
   await page.tap('#tbBack'); await settle();
 
-  // Goals: tap to count, undo, open the study hub, flip and grade a card, start and quit a test
+  // Goals: tap to count, undo
   await page.tap('.tab[data-view="goals"]'); await page.waitForTimeout(120);
   await page.tap('#twyBody .count-row >> nth=0'); await page.waitForTimeout(100);
   ok(await page.evaluate(() => DB.twy.goals[0].log.length === 1), 'tapping the gym row counts a session');
   await page.tap('#twyBody .count-row >> nth=0 >> .count-n'); await page.waitForTimeout(100);
   ok(await page.evaluate(() => DB.twy.goals[0].log.length === 0), 'tapping its count takes one back');
-  await page.tap('#twyBody .season-study'); await settle();
-  ok(await view() === 'study' && /days to the test/.test(await text('#studyBody')), 'the Quest row opens the study hub');
-  await page.tap('#studyBody .study-seg button >> nth=2'); await page.waitForTimeout(100);
-  await page.tap('#studyBody .flash'); await page.waitForTimeout(100);
-  await page.tap('#studyBody .study-acts .btn >> nth=1'); await page.waitForTimeout(100);
-  ok(await page.evaluate(() => Object.keys(DB.study.cards).length === 1), 'a card flips on tap and "Got it" files it');
-  await page.tap('#studyBody .study-seg button >> nth=3'); await page.waitForTimeout(100);
-  await page.tap('#studyBody .study-acts .btn >> nth=0'); await page.waitForTimeout(120);
-  ok(await page.evaluate(() => !!STUDYV.test && STUDYV.test.qs.length === 20) && !/days to the test/.test(await text('#studyBody')), 'a test starts and takes the whole screen');
-  await page.tap('#studyBody .quiz-quit .link'); await page.waitForTimeout(420);
-  await page.tap('#sheet .btn.destructive'); await page.waitForTimeout(450);
-  ok(await page.evaluate(() => STUDYV.test === null) && /days to the test/.test(await text('#studyBody')), 'quitting asks in a sheet, then returns to the hub');
-  await page.tap('#studyBody .tonight .btn'); await page.waitForTimeout(100);
-  ok(await page.evaluate(() => !!DB.study.log[today()]) && /Studied tonight/.test(await text('#studyBody')), '"Done studying tonight" logs the night');
+  // the Quest for Knowledge study hub was retired in v11.5; its sprint row says how it went
+  ok(await page.evaluate(() => !document.getElementById('view-study') && typeof QFK === 'undefined' && typeof renderStudy === 'undefined'), 'the study hub is gone from the app');
+  ok(/Brett won, 116 of 120/.test(await text('#twyBody')) && !(await page.$('#twyBody .season-study')), 'the sprint row records the result and the countdown row is gone');
 
   // Insights: a door, a trend sheet, its ranges, closing it
   await page.tap('.tab[data-view="insights"]'); await page.waitForTimeout(120);

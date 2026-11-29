@@ -1,11 +1,10 @@
 // ---------- Goals (redesigned): what is in season on top, life goals beneath ----------
-function seasonStudyRowHTML(){
-  if(typeof QFK === 'undefined' || today() > QFK.exam) return '';
-  const left=daysBetween(today(),QFK.exam), nights=studyLast7(), tonight=studyTonight();
-  return '<div class="season-study" onclick="showView(\'study\')"><span class="hero-num">'+(left>0?left:'0')+'</span><div class="row-main">'+
-    '<div class="row-title">Quest for Knowledge, '+(left>0?left+' day'+(left===1?'':'s')+' to the test':'test day')+'</div>'+
-    '<div class="row-sub">Tonight '+esc(subName(tonight))+' · '+nights+' of the last 7 nights studied</div></div><span class="row-chev">'+CHEV+'</span></div>';
-}
+// Quest for Knowledge was on 28 Nov 2026. Its study hub was retired in v11.5; what he logged there
+// (DB.study) is left in the saved data. The sprint row gains one field, `out`: how it went.
+(function(){
+  const T=DB.twy, q=T && T.id==='nov2026' && (T.goals||[]).find(g => g.k==='quest');
+  if(q && !q.done && q.out==null && today()>(q.due||'2026-11-28')){ q.out='Brett won, 116 of 120'; q.mt=Date.now(); try{ save(); }catch(e){} }
+})();
 function renderSprint(el){
   const T=DB.twy, S=sprintDays();
   const hits=T.goals.filter(sprintHit).length;
@@ -25,6 +24,7 @@ function renderSprint(el){
       const dl=g.due?daysBetween(today(),g.due):null;
       right=hit?'done':(g.due?(dl>=0?(dl+(dl===1?' day':' days')):'past'):'—');
       if(hit) sub='done '+fmtDate(g.done);
+      else if(g.out){ right='over'; sub=g.out; }
     }
     return '<div class="count-row'+(hit?' hit':'')+'" onclick="sprintTap(\''+g.k+'\',1)" oncontextmenu="event.preventDefault();sprintTap(\''+g.k+'\',-1)">'+
       '<span class="count-mark">'+(hit?IC_CHECK:(g.type==='count'?sprintCount(g):''))+'</span>'+
@@ -32,7 +32,7 @@ function renderSprint(el){
       '<span class="count-n" onclick="event.stopPropagation();sprintTap(\''+g.k+'\',-1)">'+esc(right)+'</span></div>';
   }).join('');
   h+='<div class="count-foot"><span>'+hits+' of '+T.goals.length+' done'+(T.goals.some(g=>g.type==='count')?' · long-press a row to undo':'')+'</span><b class="num'+(hits===T.goals.length?' good':'')+'">'+hits+'/'+T.goals.length+'</b></div>';
-  h+='</div>'+seasonStudyRowHTML();
+  h+='</div>';
   if(past){
     const wk=past.weeks||{}, scored=Object.keys(wk).filter(k=>Object.keys(wk[k].c||{}).length).length;
     const avg=scored?Math.round(Object.keys(wk).reduce((a,k)=>a+(past.tactics.filter(t=>((wk[k].c||{})[t.k]||0)>=t.t).length),0)/scored/past.tactics.length*100):0;
@@ -341,7 +341,7 @@ function goalPlainRowHTML(g){
   return '<div class="row" onclick="openGoal(\''+g.id+'\')"><div class="row-main"><div class="row-title">'+esc(g.name)+'</div><div class="row-sub">'+esc(sub)+'</div></div><span class="row-chev">'+CHEV+'</span></div>';
 }
 function renderGoals(){
-  renderTWY();          // the month's sprint and the study row keep their own section, beneath
+  renderTWY();          // the month's sprint keeps its own section, beneath
   goalEvLoad();         // the journal's latest reading, at most every five minutes
   const el=$('goalList'); if(!el) return;
   const all=DB.goals||[], act=all.filter(goalActive);

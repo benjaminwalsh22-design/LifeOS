@@ -43,23 +43,25 @@ const seed = () => ({
   events: [{ id: 'e1', title: 'Closing call', date: '2026-11-15', time: '09:30', notes: '', done: false }], calEvents: [{ title: 'Dentist', date: '2026-11-15', time: '14:00' }],
   goals: [{ id: 'g1', name: 'Read 20 books', kind: 'number', current: 12, target: 20, unit: 'books', why: 'To think better', createdTs: 1, updates: [], lastProgressTs: 1 }],
   checkins: {}, memories: [{ id: 'm1', yr: 2019, date: '2019-11', title: 'The cabin weekend', text: 'Snowed in for two days.' }], memCand: [], reviews: [], tomb: {},
+  // what he logged in the study hub before it was retired: nights, card grades, practice tests
+  study: { log: { '2026-11-09': 1794250000000, '2026-11-10': 1794340000000 }, cards: { c12: { box: 3, due: '2026-11-18', t: 1794340000000 } }, tests: [{ id: 't1', date: '2026-11-10', sub: 'all', n: 20, right: 14 }] },
   twy: { id: 'nov2026', kind: 'month', name: 'November', rev: 1, start: '2026-11-01', end: '2026-11-30', mt: 1, goals: [
     { k: 'gym', type: 'count', target: 8, label: 'Gym, 8 sessions', sub: '', log: ['2026-11-03', '2026-11-05'], mt: 2 },
     { k: 'belay', type: 'done', label: 'Belay certified at Boulderdash', sub: '', done: null, mt: 0 },
-    { k: 'quest', type: 'done', label: 'Beat Brett at Quest for Knowledge', sub: '', due: '2026-11-28', done: null, mt: 0 }] },
+    { k: 'quest', type: 'done', label: 'Beat Brett at Quest for Knowledge', sub: '', due: '2026-11-28', done: '2026-11-14', mt: 0 }] },   // settled: its countdown and study nudge went with the hub
 });
 
 // one scripted session, driven through the app's own functions and forms
 async function session(b) {
   const { w, g } = b; const $ = (id) => w.document.getElementById(id);
   const set = (id, v) => { const el = $(id); if (!el) throw new Error('missing field #' + id); el.value = v; };
-  for (const v of ['today', 'friends', 'journal', 'goals', 'study', 'insights', 'schedule', 'places', 'health', 'review', 'settings', 'ask', 'today']) w.showView(v);
+  for (const v of ['today', 'friends', 'journal', 'goals', 'insights', 'schedule', 'places', 'health', 'review', 'settings', 'ask', 'today']) w.showView(v);
   w.logTile('sleep'); set('tileVal', '7.5'); w.saveTile('sleep');
   w.editEvent(''); set('evTitle', 'Gym'); set('evDate', '2026-11-15'); set('evTime', '05:00'); set('evNotes', 'legs'); w.saveEvent('');
   w.toggleEvent('e1');
   w.sprintTap('gym', 1); w.sprintTap('belay', 1); w.sprintTap('belay', 1);
-  w.showView('study'); w.studyLogToday();
-  g('STUDYV').seg = 'cards'; g('STUDYV').sub = 'astro'; g('STUDYV').queue = null; w.renderStudy(); g('STUDYV').flipped = true; w.studyGrade(true); g('STUDYV').flipped = true; w.studyGrade(false);
+  // The Quest for Knowledge study hub was retired in v11.5 (the test was 28 Nov 2026), so the session no longer
+  // drives it. The study record itself is still seeded and still merged below: it must survive untouched.
   w.editFriend(''); set('frName', 'Priya'); set('frRel', 'Law school'); set('frBday', '1990-03-02'); set('frCad', '30'); set('frLast', '2026-11-01'); w.saveFriend('');
   w.markContacted('f1');
   w.addMeal({ desc: 'Eggs and toast', calories: 420, protein_g: 28, fiber_g: 4, added_sugar_g: 2 });
@@ -92,6 +94,9 @@ setTimeout(() => { console.log('FAIL timed out'); process.exit(1); }, 60000);
   const da = norm(a.g('DB')), db = norm(b.g('DB'));
   const keys = [...new Set([...Object.keys(da), ...Object.keys(db)])].sort();
   for (const k of keys) { const x = JSON.stringify(da[k]), y = JSON.stringify(db[k]); ok(x === y, 'DB.' + k + ' identical' + (x === y ? '' : '\n      old ' + String(x).slice(0, 300) + '\n      new ' + String(y).slice(0, 300))); }
+  const kept = b.g('DB').study, was = seed().study;
+  ok(JSON.stringify(kept.cards) === JSON.stringify(was.cards) && JSON.stringify(kept.tests) === JSON.stringify(was.tests) && Object.keys(was.log).every((d) => kept.log[d] === was.log[d]) && kept.log['2026-11-12'] === 1,
+    'with the study hub retired, his study record is kept whole, and a night logged on another device still merges in');
   const la = a.w.localStorage.getItem('lifeos_v1'), lb = stripGoalText(b.w.localStorage.getItem('lifeos_v1'));
   ok(la === lb, 'saved copy on the phone identical (' + (la || '').length + ' bytes)');
   // Under a failing network both builds retry in the background, so the count and order

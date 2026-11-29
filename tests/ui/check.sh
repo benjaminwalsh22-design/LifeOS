@@ -11,7 +11,6 @@ try{ new Function(code); console.log('syntax ok') }catch(e){ console.log('SYNTAX
 F=$(cd ../.. && pwd)/next.html   # the preview; index.html is the live app
 echo "nav:     $(node nav.test.js | grep -v '^ok' | tr '\n' ' ')"
 echo "sprint:  $(LIFEOS_FILE=$F node sprint.test.js | grep -v '^ok' | tr '\n' ' ')"
-echo "study:   $(LIFEOS_FILE=$F node study.test.js | grep -v '^ok' | tr '\n' ' ')"
 echo "goals:   $(LIFEOS_FILE=$F node goals.test.js | grep -v '^ok' | tr '\n' ' ')"
 echo "reader:  $(node ../goal/sift.test.mjs | tail -1)"
 echo "parity:  $(node parity.test.js | grep -v '^ok' | tr '\n' ' ')"

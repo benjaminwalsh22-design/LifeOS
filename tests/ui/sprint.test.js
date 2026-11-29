@@ -69,7 +69,7 @@ const ok = (c, msg) => { console.log((c ? 'ok   ' : 'FAIL ') + msg); if (!c) fai
   ok(nd.hits === 1, 'one of three done (belay)');
   const txts = nd.items.map(i => i.txt);
   ok(txts.some(x => /Gym today — 2 of 8, pace says 4/.test(x)), 'gym nudge: behind pace → ' + txts[0]);
-  ok(txts.some(x => /13 days to the test/.test(x)), 'quest nudge: 13 days to the test');
+  ok(txts.some(x => /13 days to go: Beat Brett/.test(x)), 'quest nudge: 13 days to go (the study hub and its nightly subject were retired in v11.5)');
   ok(!txts.some(x => /elay/.test(x)), 'no belay nudge once done');
   w.showView('goals'); w.renderTWY();
   const el = w.document.getElementById('twyBody');
@@ -114,7 +114,7 @@ const ok = (c, msg) => { console.log((c ? 'ok   ' : 'FAIL ') + msg); if (!c) fai
     { k: 'quest', type: 'done', label: 'Beat Brett at Quest for Knowledge', due: '2026-11-28', done: null, mt: 0 }] };
   const { w } = boot('2026-11-28', s3);
   const txts = w.sprintNudges().items.map(i => i.txt);
-  ok(txts.some(x => /^Test day/.test(x)), 'Nov 28: "Test day" nudge → ' + txts.join(' / '));
+  ok(txts.some(x => /^Today: Beat Brett/.test(x)), 'Nov 28: the nudge says it is today → ' + txts.join(' / '));
   ok(txts.some(x => /8 — 3 days left, this one is slipping/.test(x)), 'Nov 28: gym 0 of 8 flagged as slipping');
   const { w: w2 } = boot('2026-12-02', s3);
   ok(w2.sprintNudges() === null, 'Dec 2: no sprint nudges after the month');
