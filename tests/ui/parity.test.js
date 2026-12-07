@@ -102,12 +102,14 @@ setTimeout(() => { console.log('FAIL timed out'); process.exit(1); }, 60000);
   // Under a failing network both builds retry in the background, so the count and order
   // of calls depend on timing. What must match is the set of distinct requests: the same
   // endpoints, the same prompts, the same payloads.
-  const uniq = (cs) => [...new Set(cs.map((c) => c.m + ' ' + c.u + ' ' + stripGoalText(c.b)))].sort();
+  // the model the phone names changed in v11.5.2 (Sonnet 4.5 was retired on 30 Nov 2026); the requests are otherwise the same
+  const uniq = (cs) => [...new Set(cs.map((c) => c.m + ' ' + c.u + ' ' + stripGoalText(c.b).replace('"model":"claude-sonnet-4-5"', '"model":"claude-sonnet-4-6"')))].sort();
   const ca = uniq(a.calls), cb = uniq(b.calls);
   // one request is new and named: the app asks his account what his journal says about his goals
   const NEW_CALLS = ['POST https://x.supabase.co/rest/v1/rpc/my_goal_evidence {}'];
   const onlyA = ca.filter((x) => !cb.includes(x)), onlyB = cb.filter((x) => !ca.includes(x) && !NEW_CALLS.includes(x));
   ok(cb.includes(NEW_CALLS[0]), 'the one new request is the read of goal evidence, with nothing sent');
+  ok(!b.calls.some((c) => /claude-sonnet-4-5/.test(c.b)) && b.calls.some((c) => /"model":"claude-sonnet-4-6"/.test(c.b)), 'the new build names a model that still exists');
   ok(!onlyA.length && !onlyB.length, 'distinct network requests otherwise identical (' + ca.length + ' kinds; ' + a.calls.length + ' calls old, ' + b.calls.length + ' new)' +
     (onlyA.length || onlyB.length ? '\n      only old: ' + onlyA.map((x) => x.slice(0, 160)).join('\n                ') + '\n      only new: ' + onlyB.map((x) => x.slice(0, 160)).join('\n                ') : ''));
   const extra = Object.keys(b.w.localStorage).filter((k) => !(k in a.w.localStorage));

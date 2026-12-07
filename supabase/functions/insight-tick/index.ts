@@ -51,7 +51,9 @@ Deno.serve(async (req) => {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
     body: JSON.stringify({
-      model: "claude-sonnet-4-5", max_tokens: 1600, system: SYSTEM,
+      // Sonnet 4.5 was retired on 30 Nov 2026. The current models think before answering and that counts
+      // against max_tokens; this job is the one that gains from the thinking, so it gets room for it.
+      model: "claude-sonnet-5-5", max_tokens: 8000, output_config: { effort: "medium" }, system: SYSTEM,
       messages: [{ role: "user", content: "Today is " + digest.as_of + ".\n\n" + JSON.stringify(digest, null, 1) }],
     }),
   });
@@ -65,7 +67,8 @@ Deno.serve(async (req) => {
     if (a >= 0 && b > a) items = JSON.parse(txt.slice(a, b + 1));
   } catch (_) { /* fall through */ }
   items = items.filter(o => o && o.title && o.body).slice(0, 5);
-  if (!items.length) return Response.json({ error: "nothing parseable back", sample: txt.slice(0, 300) });
+  if (!items.length) return Response.json({ error: "nothing parseable back", sample: txt.slice(0, 300), stop: data.stop_reason,
+    blocks: (data.content || []).map((c: any) => c.type), tokens_out: data.usage?.output_tokens });
 
   // Second pass, adversarial. The first draft has been caught claiming one number
   // was double another when it was 7% larger, and that 7.12 exceeded 7.21. A model
@@ -81,7 +84,7 @@ Return ONLY the JSON array, same shape and order, with unsupported claims rewrit
       method: "POST",
       headers: { "content-type": "application/json", "x-api-key": key, "anthropic-version": "2023-06-01" },
       body: JSON.stringify({
-        model: "claude-sonnet-4-5", max_tokens: 1600, system: CHECK,
+        model: "claude-sonnet-5-5", max_tokens: 8000, output_config: { effort: "medium" }, system: CHECK,
         messages: [{ role: "user", content: "DIGEST:\n" + JSON.stringify(digest) +
           "\n\nOBSERVATIONS:\n" + JSON.stringify(items) }],
       }),
@@ -102,7 +105,7 @@ Return ONLY the JSON array, same shape and order, with unsupported claims rewrit
     user_id: row.user_id,
     items,
     digest,
-    model: "claude-sonnet-4-5",
+    model: "claude-sonnet-5-5",
   });
   if (insErr) return Response.json({ error: "could not store: " + insErr.message });
   // keep a month of history, no more

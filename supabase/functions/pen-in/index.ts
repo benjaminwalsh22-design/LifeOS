@@ -11,6 +11,10 @@
 // so the pages the children drew on are never sent, stored or imported. A notebook
 // that has no rule yet is noted by name and nothing of it is taken.
 //
+// Renaming a notebook in the Moleskine app renames its Drive files in place. When the
+// files of a notebook with no rule are ones already known under another name, it is the
+// same notebook: its rule and its pages move to the new name (see carryRename).
+//
 // pen-tick then draws each page and adds it to the journal like any other.
 // The address carries a token (PEN_IN_TOKEN) and is a credential: keep it out of
 // reports, logs and messages.
@@ -55,6 +59,28 @@ async function rulesFor(admin: any, uid: string, books: string[]): Promise<Map<s
     else { out.set(b, null); await admin.from("pen_files").insert({ user_id: uid, file_id: "book:" + b, name: b.slice(0, 200), src: "inbox", note: WAITING }); }
   }
   return out;
+}
+
+// A notebook renamed in the app. Its Drive files keep their ids and change their names, so a
+// "new" notebook whose files are already known under an earlier name, one that has a rule, is
+// that notebook: the rule, the pages drawn so far and the files move to the new name, and
+// nothing is imported twice. It has to be unambiguous: every known file of it must point to the
+// same earlier notebook, and the new name must have no pages of its own.
+export async function carryRename(admin: any, uid: string, book: string, ids: string[]): Promise<string | null> {
+  if (!ids.length) return null;
+  const { data: mine } = await admin.from("pen_files").select("file_id,book").eq("user_id", uid).eq("src", "inbox").in("file_id", ids);
+  const olds = [...new Set((mine || []).map((r: any) => r.book).filter((b: any) => b && b !== book))];
+  if (olds.length !== 1) return null;
+  const old = String(olds[0]);
+  const { data: was } = await admin.from("pen_files").select("rule").eq("user_id", uid).eq("file_id", "book:" + old).maybeSingle();
+  if (!was?.rule) return null;
+  const { data: own } = await admin.from("pen_pages").select("sig").eq("user_id", uid).eq("file_id", "book:" + book).limit(1);
+  if ((own || []).length) return null;
+  await admin.from("pen_files").delete().match({ user_id: uid, file_id: "book:" + book });              // the placeholder left when the new name was first seen
+  await admin.from("pen_files").update({ file_id: "book:" + book, name: book.slice(0, 200), note: "renamed from " + old.slice(0, 120) }).match({ user_id: uid, file_id: "book:" + old });
+  await admin.from("pen_pages").update({ file_id: "book:" + book }).match({ user_id: uid, file_id: "book:" + old });
+  await admin.from("pen_files").update({ book }).match({ user_id: uid, src: "inbox", book: old });
+  return old;
 }
 
 Deno.serve(async (req) => {
@@ -104,7 +130,13 @@ Deno.serve(async (req) => {
     const files = body.manifest.filter((f: any) => f && f.id && f.name).slice(0, 2000)
       .map((f: any) => ({ id: String(f.id), name: String(f.name), md5: String(f.md5 || ""), modified: String(f.modified || ""), bk: bookOf(String(f.name)) }));
     const pages = files.filter((f: any) => f.bk);
-    const rules = await rulesFor(admin, uid, pages.map((f: any) => f.bk.book));
+    let rules = await rulesFor(admin, uid, pages.map((f: any) => f.bk.book));
+    const renamed: string[] = [];
+    for (const [book, rule] of [...rules.entries()]) {
+      if (rule) continue;
+      if (await carryRename(admin, uid, book, pages.filter((f: any) => f.bk.book === book).map((f: any) => f.id))) renamed.push(book);
+    }
+    if (renamed.length) rules = await rulesFor(admin, uid, pages.map((f: any) => f.bk.book));
     // the app can leave more than one copy of a page behind: only the latest counts
     const latest = new Map<string, any>();
     for (const f of pages) {
@@ -132,7 +164,7 @@ Deno.serve(async (req) => {
       await admin.from("pen_files").upsert({ user_id: uid, file_id: f.id, name: f.name.slice(0, 200), src: "inbox", book: f.bk.book, pageno: f.bk.pageno,
         claim: f.md5 || "?", claimed_at: now }, { onConflict: "user_id,file_id", ignoreDuplicates: false });
     }
-    return Response.json({ want: give.map((f: any) => f.id), more: Math.max(0, want.length - 40), have, on_the_way: onTheWay, outside_rule: notHis, waiting: [...waiting] });
+    return Response.json({ want: give.map((f: any) => f.id), more: Math.max(0, want.length - 40), have, on_the_way: onTheWay, outside_rule: notHis, waiting: [...waiting], ...(renamed.length ? { renamed } : {}) });
   }
 
   // ---- step 2: one page

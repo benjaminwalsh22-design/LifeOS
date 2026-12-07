@@ -16,6 +16,9 @@
 // {"goals":[…]} (with or without dry) reads for those goals instead of the ones saved in the app.
 import { createClient } from "npm:@supabase/supabase-js@2";
 
+const MODEL = "claude-sonnet-5-5";   // Sonnet 4.5 was retired on 30 Nov 2026
+const MAX_TOKENS = 2500;             // the current models think before they answer, and that counts against this
+const EXTRA: any = { output_config: { effort: "low" } };   // a page either says it or it does not: little thought needed
 const READER = 2;           // raise when the instructions change, so recent pages are read again
 const ABREAST = 4;          // pages read at the same time, one page per call so no page colours another
 const PER_TICK = 16;        // pages per run
@@ -90,29 +93,36 @@ export function settle(kept: any[], had: any[], pageIds: string[]): { put: any[]
 }
 
 const WEEKDAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
-async function readPage(apiKey: string, actions: any[], page: any): Promise<{ found: any[]; status: number }> {
+// One page, one call. `opt` is for trials only (a dry run may name another model or settings).
+// A reply cut off before any answer was written is a failed call, not "nothing found".
+const SEEN: Record<string, number> = {};                 // what came back, for a dry run's report
+async function readPage(apiKey: string, actions: any[], page: any, opt: any = {}): Promise<{ found: any[]; status: number }> {
   const list = actions.map((a) => `- id "${a.id}": ${a.what}`).join("\n");
   const wd = WEEKDAY[new Date(String(page.date) + "T12:00:00Z").getUTCDay()];
   const res = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
     body: JSON.stringify({
-      model: "claude-sonnet-4-5", max_tokens: 800, temperature: 0, system: SYSTEM,
+      model: opt.model || MODEL, max_tokens: opt.max_tokens || MAX_TOKENS, ...(opt.extra !== undefined ? opt.extra : EXTRA), system: SYSTEM,
       messages: [{ role: "user", content: `Actions:\n${list}\n\nThe page, written on ${wd} ${page.date}:\n\n${String(page.transcription || "").slice(0, 8000)}` }],
     }),
   });
   if (!res.ok) return { found: [], status: res.status };
   const data = await res.json();
-  return { found: parseArr((data.content || []).map((c: any) => c.text || "").join("")).map((f: any) => ({ ...f, page: page.id })), status: 200 };
+  const txt = (data.content || []).map((c: any) => c.text || "").join("");
+  for (const k of [...(data.content || []).map((c: any) => "block:" + c.type), "stop:" + data.stop_reason]) SEEN[k] = (SEEN[k] || 0) + 1;
+  SEEN.tokens_out = (SEEN.tokens_out || 0) + (data.usage?.output_tokens || 0);
+  if (!txt.trim()) return { found: [], status: 0 };
+  return { found: parseArr(txt).map((f: any) => ({ ...f, page: page.id })), status: 200 };
 }
 // several pages at once, each in its own call; pages whose call failed are named so they are tried again
-async function readPages(apiKey: string, actions: any[], pages: any[]): Promise<{ found: any[]; failed: string[] }> {
-  const found: any[] = [], failed: string[] = [];
+async function readPages(apiKey: string, actions: any[], pages: any[], opt: any = {}): Promise<{ found: any[]; failed: string[]; why: Record<string, number> }> {
+  const found: any[] = [], failed: string[] = [], why: Record<string, number> = {};      // why: how many calls failed with which HTTP status
   for (let i = 0; i < pages.length; i += ABREAST) {
-    const rs = await Promise.all(pages.slice(i, i + ABREAST).map((p: any) => readPage(apiKey, actions, p).then((r) => ({ p, r })).catch(() => ({ p, r: { found: [], status: 0 } }))));
-    for (const { p, r } of rs) { if (r.status === 200) found.push(...r.found); else failed.push(String(p.id)); }
+    const rs = await Promise.all(pages.slice(i, i + ABREAST).map((p: any) => readPage(apiKey, actions, p, opt).then((r) => ({ p, r })).catch(() => ({ p, r: { found: [], status: 0 } }))));
+    for (const { p, r } of rs) { if (r.status === 200) found.push(...r.found); else { failed.push(String(p.id)); why[r.status] = (why[r.status] || 0) + 1; } }
   }
-  return { found, failed };
+  return { found, failed, why };
 }
 
 Deno.serve(async (req) => {
@@ -124,6 +134,7 @@ Deno.serve(async (req) => {
   const { data: rows } = await admin.from("lifeos_data").select("user_id, goals:payload->goals, settings:payload->settings");
   const today = new Date().toLocaleDateString("en-CA", { timeZone: TZ });
   const out: any[] = [];
+  for (const k in SEEN) delete SEEN[k];
 
   for (const me of rows || []) {
     const uid = me.user_id, apiKey = me.settings?.apiKey, tag = String(uid).slice(0, 8);
@@ -136,9 +147,9 @@ Deno.serve(async (req) => {
       const { data: pages } = await admin.from("journal_entries").select("id,date,transcription").eq("user_id", uid).eq("status", "done")
         .gte("date", String(body.from || "").slice(0, 10)).lte("date", String(body.to || "").slice(0, 10)).order("date", { ascending: true }).limit(80);
       const readable = (pages || []).filter((p: any) => String(p.transcription || "").trim().length > 20);
-      const { found, failed } = await readPages(apiKey, actions, readable);
+      const { found, failed, why } = await readPages(apiKey, actions, readable, { model: body.model, max_tokens: body.max_tokens, extra: body.extra });
       const kept = sift(found, actions, readable, today);
-      out.push({ user: tag, dry: true, pages_read: readable.length, calls_failed: failed.length, actions, reported: found.length,
+      out.push({ user: tag, dry: true, seen: { ...SEEN }, pages_read: readable.length, calls_failed: failed.length, ...(failed.length ? { failed_with: why } : {}), actions, reported: found.length,
         would_count: kept.filter((f) => f.sure), unsure: kept.filter((f) => !f.sure) });
       continue;
     }
@@ -158,7 +169,7 @@ Deno.serve(async (req) => {
     const pages = (full || []).sort((a: any, b: any) => String(a.date).localeCompare(String(b.date)));
 
     const readable = pages.filter((p: any) => String(p.transcription || "").trim().length > 20);
-    const { found, failed } = await readPages(apiKey, actions, readable);
+    const { found, failed, why } = await readPages(apiKey, actions, readable);
     const done = pages.filter((p: any) => !failed.includes(String(p.id)));            // a page whose call failed stays unread
     const kept = sift(found, actions, readable, today);
     const { data: had } = await admin.from("goal_evidence").select("goal_id,day,entry_id,sure").eq("user_id", uid).in("goal_id", actions.map((a: any) => a.id));
@@ -168,7 +179,7 @@ Deno.serve(async (req) => {
     if (done.length) await admin.from("goal_pages").upsert(done.map((p: any) => ({ user_id: uid, entry_id: p.id, mt: p.mt, sig, read_at: new Date().toISOString() })),
       { onConflict: "user_id,entry_id", ignoreDuplicates: false });
     const read = done.length, counted = plan.put.filter((f: any) => f.sure).length, unsure = plan.put.filter((f: any) => !f.sure).length;
-    out.push({ user: tag, read, counted, unsure, dropped: plan.drop.length, calls_failed: failed.length, left: unread.length - read });
+    out.push({ user: tag, read, counted, unsure, dropped: plan.drop.length, calls_failed: failed.length, ...(failed.length ? { failed_with: why } : {}), left: unread.length - read });
   }
   return Response.json({ users: out.length, out });
 });

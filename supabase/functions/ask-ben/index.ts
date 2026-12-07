@@ -20,7 +20,9 @@ const CORS = {
   "Access-Control-Allow-Methods": "POST, OPTIONS",
 };
 const API = "https://api.anthropic.com/v1/messages";
-const DEEP_MODEL  = Deno.env.get("ASK_BEN_DEEP_MODEL")  || "claude-sonnet-4-5";
+// Sonnet 4.5 was retired on 30 Nov 2026. Sonnet 4.6 takes the same request as it did; the 5.5 models think
+// by default, which this tool loop does not yet carry between turns, so moving to them needs its own pass.
+const DEEP_MODEL  = Deno.env.get("ASK_BEN_DEEP_MODEL")  || "claude-sonnet-4-6";
 const QUICK_MODEL = Deno.env.get("ASK_BEN_QUICK_MODEL") || "claude-haiku-4-5";
 const MEMORY_TURNS = 4;
 const MAX_SEARCH = 3, MAX_READ = 2, MAX_ROUNDS = 8;

@@ -16,7 +16,7 @@ HERE = pathlib.Path(__file__).parent
 ROOT = HERE.parent.parent
 LIVE = '--live' in sys.argv
 src = (ROOT / 'rollback' / 'index-v10.5.html').read_text()
-VERSION = 'v11.5.1' if LIVE else 'v11.5.1 preview'
+VERSION = 'v11.5.2' if LIVE else 'v11.5.2 preview'
 
 def piece(name):
     return (HERE / name).read_text().rstrip('\n') + '\n'
@@ -367,6 +367,12 @@ swap("    '<div class=\"turn-a\">' + askMd(t.answer_markdown || '') + '</div></d
 # a notification or a link opens its screen in the tab it belongs to
 swap("  if(Object.prototype.hasOwnProperty.call(VIEWS, v)){ showView(v); return true; }", "  if(Object.prototype.hasOwnProperty.call(VIEWS, v)){ showView(v, 'cold'); return true; }")
 swap("if(m && VIEWS[m[1]]!=null) showView(m[1]); });", "if(m && VIEWS[m[1]]!=null) showView(m[1], 'cold'); });")
+
+# Claude Sonnet 4.5 was retired on 30 Nov 2026, and every call the phone makes with it (the brief, a nudge,
+# on-phone reading of a page, asking the journal) answered "not found" from then on. Sonnet 4.6 takes the same
+# request unchanged. The 5.5 models think before answering, which counts against max_tokens, so moving
+# to them means revisiting each call's limits: see docs/workers.md, "Models".
+swap("model:'claude-sonnet-4-5'", "model:'claude-sonnet-4-6'", 7)
 
 # erasing this phone also drops the cached reading of the journal (goal evidence)
 swap("    store.removeItem(KEY);\n    try { if (_idb){", "    store.removeItem(KEY); store.removeItem('lifeos_gev');\n    try { if (_idb){")

@@ -84,6 +84,15 @@ told apart by a signature of what they draw:
   old one is tombstoned, his note is kept);
 - an empty page is noted and adds nothing; an entry he deleted is never brought back;
 - more than 60 new pages from one notebook wait for `{"approve":"<file id>"}`.
+- a notebook renamed in the Moleskine app keeps its Drive files (same ids, new names).
+  `pen-in` recognises it by those ids and moves the rule, the pages and the files to
+  the new name, so it is not held as a new notebook and nothing is imported twice.
+  (On 27 Nov 2026 the notebook was renamed "November 2026"; before this was handled,
+  its pages waited unseen until 6 Dec.)
+- when the pen misses part of a page, a photo of the page can stand in: leave the page
+  out of the rule (page 23 is, so the rule reads `{"only":[[1,22],[24,139]]}`), put the
+  cropped photo in `journal-photos/<user>/<new id>.jpg` and add a queued entry with
+  `pen_apply` (`src:'photo'`, `psync:true`, the same fields as a pen entry).
 
 `pen_state.live` is the switch (on since 22 Nov 2026). With the scheduler secret,
 `pen-tick` takes: `{"status":true}`, `{"peek":"<entry id>"}` (a page's picture),
@@ -104,3 +113,33 @@ copy). First seen working unattended on 23 Nov 2026: a new page and a continued
 page reached the journal three minutes after the backup.
 
 Checks: `tests/pen` (`npm i && node pen.test.mjs`).
+
+## Models
+
+Model names are withdrawn on a published schedule
+(https://platform.claude.com/docs/en/about-claude/model-deprecations), and a withdrawn
+name answers 404. Sonnet 4.5 went on 30 Nov 2026 and took Ask Ben, the nightly
+observations, mood scoring, the goal reader and every call the phone makes with it,
+silently, until 7 Dec. What each part names now:
+
+| Where | Model | Notes |
+|---|---|---|
+| `transcribe-tick` | `claude-opus-4-5`, then `claude-opus-5-5` | Opus 4.5 is due to go on 22 Jan 2027; on a 404 the next one is used. Tried on a real page: 224 of 225 words the same. |
+| `goal-tick`, `score-tick` | `claude-sonnet-5-5` | `output_config.effort: "low"`, generous `max_tokens` |
+| `insight-tick` | `claude-sonnet-5-5` | `effort: "medium"`, `max_tokens` 8000 |
+| `ask-ben` | `claude-sonnet-4-6` (deep), `claude-haiku-4-5` (quick) | drop-in for 4.5; see below |
+| the app (seven calls) | `claude-sonnet-4-6` | set in `tools/next/build.py` |
+
+The 5.5 models think before they answer. That thinking counts against `max_tokens`,
+cannot be switched off, and `temperature` is refused. A call with a small `max_tokens`
+comes back with a thinking block and no text. So a move to 5.5 means: ask for an
+effort, leave room, and treat an empty reply as a failure rather than as "nothing".
+`ask-ben`'s tool loop and the phone's calls have not had that pass; they are on 4.6,
+which takes the old request unchanged, and will need it before 4.6 is withdrawn.
+
+Trials that write nothing, with the scheduler secret: `goal-tick`
+`{"dry":true,"from","to","model","max_tokens","extra"}` reports what came back;
+`transcribe-tick` `{"trial":{"entry":"<id>","use":{…}}}` reads a page again with
+another model and counts the words shared with the stored reading.
+A page's written date is never taken to be later than the day after it was scanned
+(`parseWritten`), so a misread "11/24" cannot land in next January.

@@ -392,6 +392,30 @@ const V1 = [lines(1, 12), lines(20, 9), lines(40, 5), lines(60, 10), lines(80, 7
   ok(!T.pen_files.some((f) => f.file_id === 'g8'), 'the stale copy of page 8 is forgotten');
   eq((await send({ manifest: manifest() })).want, [], 'and afterwards nothing more is asked for');
   eq((await send({ id: 'x', name: BOOK + '_p4.pdf', b64: b64(new TextEncoder().encode('hello')) })).reason, 'not a PDF', 'something that is not a PDF is refused');
+
+  // ---- he renames the notebook in the app: every file keeps its id and takes the new name, and the app uploads them afresh
+  const NEW = 'November 2026', before = penEntries().length, tombs2 = Object.keys(PAYLOAD.tomb).length;
+  const drawn = pages().filter((x) => x.file_id === 'book:' + BOOK).length;
+  delete G.g8;                                                                                     // the stale copy of page 8 is long gone from the folder
+  for (const f of Object.values(G)) { f.name = f.name.replace(BOOK, NEW); f.modified = ago(3); }
+  G.g4.bytes = await notebook([lines(910, 7)]); G.g4.md5 = md5(G.g4.bytes) + '';                 // same page, uploaded again
+  G.g4.md5 = G.g4.md5.split('').reverse().join('');                                              // … and Drive reports a different checksum for it
+  await put('g10', 10, 990, 8, ago(2)); G.g10.name = NEW + '_p10.pdf';
+  m = await send({ manifest: manifest() });
+  eq([m.waiting, m.renamed, m.outside_rule], [[], [NEW], 2], 'a renamed notebook is recognised by its files: it is not held as a new one, and the pages at the back are still outside the rule');
+  eq(m.want.slice().sort(), ['g10', 'g4'], 'only the new page and the one whose file changed are asked for');
+  ok(!T.pen_files.some((f) => f.file_id === 'book:' + BOOK) && T.pen_files.find((f) => f.file_id === 'book:' + NEW).rule.only[0][1] === 139, 'the page rule moves to the new name');
+  eq([pages().filter((x) => x.file_id === 'book:' + NEW).length, pages().filter((x) => x.file_id === 'book:' + BOOK).length], [drawn, 0], 'and so do the pages drawn so far');
+  for (const id of m.want) await send(page(id));
+  ok((await send(page('g159'))).stored === false, 'a page from the back is still refused under the new name');
+  const r2 = await call({});
+  eq([penEntries().length - before, Object.keys(PAYLOAD.tomb).length - tombs2, r2.out[0].fresh], [1, 0, 1], 'one new entry for the new page; the page sent again is known and nothing is added or replaced twice');
+  eq((await send({ manifest: manifest() })).want, [], 'and afterwards nothing more is asked for');
+  // a different notebook that happens to be new is still held
+  G.z1 = { id: 'z1', name: 'Sketchbook_p1.pdf', md5: 'a'.repeat(32), modified: ago(1), bytes: G.g3.bytes };
+  m = await send({ manifest: manifest() });
+  eq([m.want, m.waiting, m.renamed], [[], ['Sketchbook'], undefined], 'a notebook that really is new is still held until it has a rule of its own');
+  delete G.z1;
 }
 
 // ================================================================ a big first import is paced, and a flood waits

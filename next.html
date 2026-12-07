@@ -1486,7 +1486,7 @@ input, textarea, select { font-size: max(16px, 1em); }          /* below 16px iO
       <div class="sec-body pane about">
         <svg class="sunrise" viewBox="112 104 288 316" role="img" aria-label="LifeOS"><path d="M256 122v30M172 151l21 25M340 151l-21 25" fill="none" stroke="#FFC289" stroke-width="14" stroke-linecap="round"/><path d="M154 307a102 102 0 0 1 204 0Z" fill="url(#sunG)"/><rect x="128" y="322" width="256" height="19" rx="9.5" fill="url(#sunL)"/><rect x="158" y="358" width="196" height="18" rx="9" fill="url(#sunL)" opacity=".62"/><rect x="190" y="392" width="132" height="16" rx="8" fill="url(#sunL)" opacity=".34"/></svg>
         <div class="about-name">LifeOS</div>
-        <div class="about-ver" id="appVer">v11.5.1 preview</div>
+        <div class="about-ver" id="appVer">v11.5.2 preview</div>
         <button class="btn secondary" onclick="checkUpdate()">Check for updates</button>
         <button class="btn secondary" onclick="showView('styleguide')">Style guide</button>
       </div>
@@ -2841,7 +2841,7 @@ async function askClaude(system, user, max){
   const key=DB.settings.apiKey; if(!key) throw new Error('no key');
   const res=await fetch('https://api.anthropic.com/v1/messages',{ method:'POST',
     headers:{ 'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
-    body:JSON.stringify({ model:'claude-sonnet-4-5', max_tokens:max||600, system, messages:[{ role:'user', content:user }] }) });
+    body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:max||600, system, messages:[{ role:'user', content:user }] }) });
   if(!res.ok) throw new Error('API '+res.status);
   const d=await res.json(); return (d.content||[]).map(c=>c.text||'').join('').trim();
 }
@@ -2927,7 +2927,7 @@ async function textThem(id){
     const key=DB.settings.apiKey;
     const res=await fetch('https://api.anthropic.com/v1/messages',{ method:'POST',
       headers:{ 'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
-      body:JSON.stringify({ model:'claude-sonnet-4-5', max_tokens:900, system:sys,
+      body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:900, system:sys,
         tools:[{ type:'web_search_20250305', name:'web_search', max_uses:3 }],
         messages:[{ role:'user', content:'Today is '+today()+'. Friend context:\n'+personContext(p) }] }) });
     if(!res.ok) throw new Error('API '+res.status);
@@ -4023,7 +4023,7 @@ async function callVision(blob, prompt){
   const b64=await blobToB64(blob);
   const res=await fetch('https://api.anthropic.com/v1/messages',{ method:'POST',
     headers:{ 'content-type':'application/json','x-api-key':key,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
-    body:JSON.stringify({ model:'claude-sonnet-4-5', max_tokens:3500, messages:[{ role:'user', content:[
+    body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:3500, messages:[{ role:'user', content:[
       { type:'image', source:{ type:'base64', media_type:'image/jpeg', data:b64 } }, { type:'text', text:prompt } ] }] }) });
   if(!res.ok) throw new Error('API '+res.status);
   const data=await res.json(); const txt=(data.content||[]).map(c=>c.text||'').join('');
@@ -4362,7 +4362,7 @@ async function memSuggest(btn){
   try{
     const res=await fetch('https://api.anthropic.com/v1/messages',{ method:'POST',
       headers:{ 'content-type':'application/json','x-api-key':DB.settings.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
-      body:JSON.stringify({ model:'claude-sonnet-4-5', max_tokens:1200,
+      body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1200,
         system:'You help a husband collect his yearly "52 memories" list to read to his wife on their anniversary. From his dated journal entries, pick the moments most worth remembering together: shared experiences, family milestones, funny stories, trips, sweet ordinary days. Return ONLY JSON: {"candidates":[{"title":"short memory title, a few words","date":"YYYY-MM"}]} with 8-14 candidates. Skip anything already on his list.',
         messages:[{ role:'user', content:'Already on the list: '+(have||'(nothing)')+'\n\nJournal entries:\n'+lines }] }) });
     if(!res.ok) throw new Error('API '+res.status);
@@ -4611,7 +4611,7 @@ async function askJournal(){
   try{
     const res=await fetch('https://api.anthropic.com/v1/messages',{ method:'POST',
       headers:{ 'content-type':'application/json','x-api-key':DB.settings.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
-      body:JSON.stringify({ model:'claude-sonnet-4-5', max_tokens:1024,
+      body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:1024,
         system:'You help someone explore their personal journal. You get (1) authoritative statistics computed over the FULL database \u2014 use these for any question about counts, coverage, totals, or date ranges \u2014 and (2) a sample of the most relevant entry excerpts \u2014 use these for questions about content, citing dates in parentheses. Never present the excerpt sample as if it were the whole journal. If neither answers the question, say so plainly. Be warm and concise.',
         messages:[{ role:'user', content:'Entries:\n\n'+ctx+'\n\nQuestion: '+q }] }) });
     if(!res.ok) throw new Error('API '+res.status);
@@ -4776,7 +4776,7 @@ async function submitMeal(){
       const prompt=MEAL_PROMPT+(text?('\n\nContext from the user (trust this over guesses from the image): '+text):'');
       const res=await fetch('https://api.anthropic.com/v1/messages',{ method:'POST',
         headers:{ 'content-type':'application/json','x-api-key':DB.settings.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
-        body:JSON.stringify({ model:'claude-sonnet-4-5', max_tokens:300,
+        body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:300,
           messages:[{ role:'user', content:[ { type:'image', source:{ type:'base64', media_type:'image/jpeg', data:b64 } }, { type:'text', text:prompt } ] }] }) });
       if(!res.ok) throw new Error('API '+res.status);
       const d=await res.json(); const txt=(d.content||[]).map(c=>c.text||'').join('');
@@ -5397,7 +5397,7 @@ async function goalCoach(id){
   try{
     const res=await fetch('https://api.anthropic.com/v1/messages',{ method:'POST',
       headers:{ 'content-type':'application/json','x-api-key':DB.settings.apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true' },
-      body:JSON.stringify({ model:'claude-sonnet-4-5', max_tokens:300,
+      body:JSON.stringify({ model:'claude-sonnet-4-6', max_tokens:300,
         system:'You are a warm, practical coach. Given a personal goal and its progress, give ONE specific, encouraging next step in 1-2 sentences. No lists, no platitudes.',
         messages:[{ role:'user', content:ctx }] }) });
     if(!res.ok) throw new Error('api'); const d=await res.json(); const tx=(d.content||[]).map(c=>c.text||'').join('').trim();

@@ -55,7 +55,9 @@ async function scoreBatch(apiKey: string, rows: any[]): Promise<Map<string, any>
     method: "POST",
     headers: { "content-type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01" },
     body: JSON.stringify({
-      model: "claude-sonnet-4-5", max_tokens: 900, system: RUBRIC,
+      // Sonnet 4.5 was retired on 30 Nov 2026. The current models think before answering and that counts
+      // against max_tokens, so: little effort asked for, and room to spare.
+      model: "claude-sonnet-5-5", max_tokens: 3000, output_config: { effort: "low" }, system: RUBRIC,
       messages: [{ role: "user", content: `Score these ${rows.length} entries.\n\n${body}` }],
     }),
   });
